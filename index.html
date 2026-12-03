@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6b1640">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Shop Attendance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, counter-side. IDEA: a parlour punch card.
+   PICTURE: the two big punch buttons + a distance strip to the shop.
+   COLOUR/TYPE: berry field, mint and pistachio accents; Fredoka + Nunito Sans.
+   LAYOUT: one calm column, phone first. */
+:root{color-scheme:light dark;
+  --berry:#6b1640;--berry2:#8c2556;--mint:#bff0da;--mintd:#0f7a52;--pink:#ffd6e6;
+  --bg:light-dark(#fff,#1a0b12);--card:light-dark(#fff,#26131c);--ink:light-dark(#2a1020,#fbe9f1);
+  --mute:light-dark(#7a5a69,#c9a8b8);--line:light-dark(#f0dbe5,#3d2230);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+h1,h2,.clock{font-family:Fredoka,system-ui,sans-serif;font-weight:600;margin:0;line-height:1.05}
+.top{background:var(--berry);color:#fff;padding:22px 18px 70px;text-align:center}
+.top small{opacity:.85}.clock{font-size:52px;margin:6px 0 2px}
+main{max-width:520px;margin:-52px auto 40px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 10px 30px #6b16401a;margin-bottom:14px}
+h2{font-size:22px;margin-bottom:12px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{min-height:52px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:700 16px inherit;font-family:inherit;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--berry2);background:var(--pink);color:#4a0e2c}
+label{display:block;font-weight:700;margin:16px 0 6px}
+input{width:100%;font-size:20px;letter-spacing:.3em;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+input[type=month]{letter-spacing:0;font-size:16px}
+input:focus-visible,button:focus-visible{outline:3px solid #f59fc4;outline-offset:2px}
+.punch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.big{min-height:96px;border:0;border-radius:20px;font:600 24px Fredoka,sans-serif;cursor:pointer;transition:transform .12s}
+.big:active{transform:scale(.97)}.big:disabled{opacity:.5}
+.in{background:var(--mint);color:#064a31}.out{background:var(--berry);color:#fff}
+.big span{display:block;font:400 13px "Nunito Sans",sans-serif;opacity:.8}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:2px solid var(--berry2);background:transparent;color:var(--ink);font:700 15px inherit;font-family:inherit;cursor:pointer}
+.btn.solid{background:var(--berry2);color:#fff}
+.res{display:none}.res.show{display:block}
+.res h2{font-size:26px}.ok h2{color:var(--mintd)}.no h2{color:var(--bad)}
+:root[data-theme=dark] .ok h2{color:#7fe0b6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ok h2{color:#7fe0b6}}
+.strip{position:relative;height:14px;border-radius:9px;background:var(--line);margin:14px 0 6px;overflow:hidden}
+.strip i{position:absolute;inset:0 auto 0 0;background:var(--mintd);border-radius:9px}
+.strip.far i{background:var(--bad)}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:13px;flex-wrap:wrap}
+ul.log{list-style:none;padding:0;margin:0}
+ul.log li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+ul.log li:first-child{border-top:0}
+.t{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.tag{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--mint);color:#064a31;white-space:nowrap}
+.tag.bad{background:#ffdcd8;color:#8c1d18}
+.mute{color:var(--mute);font-size:14px}
+.err{color:var(--bad);font-weight:700;min-height:1.5em;margin:10px 0 0}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tot div{background:var(--pink);color:#4a0e2c;border-radius:16px;padding:14px}
+.tot b{display:block;font:600 30px Fredoka,sans-serif}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 160px}
+footer{text-align:center;margin:20px 0}footer a{color:var(--mute)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.big{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <small id="shop">Shop attendance</small>
+  <div class="clock" id="clock">--:--</div>
+  <small id="date"></small>
+</header>
+
+<main>
+  <!-- STAFF VIEW -->
+  <section id="staff">
+    <div class="card">
+      <h2>Who's punching in?</h2>
+      <div class="who" id="who"><span class="mute">Loading names…</span></div>
+      <label for="pin">Your PIN</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+      <div class="punch">
+        <button class="big in" id="bIn">Check in<span>Start of shift</span></button>
+        <button class="big out" id="bOut">Check out<span>End of shift</span></button>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+    </div>
+
+    <div class="card res" id="res" aria-live="polite">
+      <h2 id="resH"></h2>
+      <p id="resP" class="mute" style="margin:6px 0 0"></p>
+      <div class="strip" id="strip"><i id="stripI"></i></div>
+      <div class="meta"><span id="dist"></span><span id="acc"></span></div>
+    </div>
+
+    <div class="card" id="todayCard" hidden>
+      <h2>Today</h2>
+      <ul class="log" id="today"></ul>
+    </div>
+  </section>
+
+  <!-- OWNER VIEW -->
+  <section id="owner" hidden>
+    <div class="card">
+      <h2>Owner</h2>
+      <div class="row">
+        <div><label for="opin">Owner PIN</label><input id="opin" type="password" inputmode="numeric" autocomplete="off"></div>
+        <div><label for="month">Month</label><input id="month" type="month"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn solid" id="load">Show report</button>
+      </div>
+      <p class="mute" id="shopInfo" style="margin:10px 0 0"></p>
+      <p class="err" id="oerr" role="alert"></p>
+    </div>
+    <div id="rep" hidden>
+      <div class="card"><h2>This month</h2><div class="tot" id="tot"></div></div>
+      <div class="card"><h2>Day by day</h2>
+        <table class="stack"><thead><tr><th>Date</th><th>Employee</th><th class="n">In</th><th class="n">Out</th><th class="n">Hours</th></tr></thead><tbody id="days"></tbody></table>
+        <p class="mute" id="noDays" hidden>No shifts logged this month yet.</p>
+      </div>
+      <div class="card"><h2>Flagged attempts</h2><ul class="log" id="flag"></ul></div>
+    </div>
+  </section>
+
+  <footer><a href="#owner" id="swap">Owner view</a></footer>
+</main>
+
+<script>
+{
+// ====== PASTE YOUR APPS SCRIPT WEB APP URL HERE ======
+const API = 'https://script.google.com/macros/s/AKfycbyZAV2wz9XhazPxm2LbrywurH6wBwJbFIzIZB9NDt2A6_jH4bAgOeCejMpEm1per9y_/exec';
+// =====================================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+                set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+let who = store.get('att_who') || '', radius = 100;
+
+function tick(){
+  const d = new Date();
+  $('clock').textContent = d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+  $('date').textContent = d.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
+}
+tick(); setInterval(tick, 15000);
+
+const configured = API.startsWith('https://script.google.com/');
+
+async function call(body){
+  if (!configured) throw new Error('App not connected yet: paste the Web App URL into index.html.');
+  const r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('Server error (' + r.status + '). Try again.');
+  return r.json();
+}
+
+// Best GPS fix within ~10 s (stops early once accuracy ≤ 20 m)
+function locate(){
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('This phone/browser cannot share location.'));
+    let best = null, id;
+    const done = () => { navigator.geolocation.clearWatch(id); clearTimeout(t); best ? res(best) : rej(new Error('Could not get a location fix. Turn on GPS and try again.')); };
+    const t = setTimeout(done, 10000);
+    id = navigator.geolocation.watchPosition(p => {
+      if (!best || p.coords.accuracy < best.coords.accuracy) best = p;
+      if (p.coords.accuracy <= 20) done();
+    }, e => { clearTimeout(t); navigator.geolocation.clearWatch(id);
+      rej(new Error(e.code === 1 ? 'Location permission is blocked. Allow location for this site in your browser settings.' : 'Could not get your location. Turn on GPS and try again.')); },
+    { enableHighAccuracy:true, maximumAge:0, timeout:10000 });
+  });
+}
+
+function renderWho(names){
+  if (!names.includes(who)) who = '';
+  $('who').innerHTML = names.map(n => `<button class="chip" aria-pressed="${n===who}" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+}
+$('who').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  who = b.dataset.n; store.set('att_who', who);
+  for (const c of $('who').children) c.setAttribute('aria-pressed', c === b);
+  $('pin').focus();
+});
+
+function renderToday(list){
+  $('todayCard').hidden = !list || !list.length;
+  $('today').innerHTML = (list || []).slice().reverse().map(x => `<li><span><span class="t">${esc(x.time)}</span> · ${x.action==='IN'?'Checked in':'Checked out'}</span><span class="tag ${x.status==='OK'?'':'bad'}">${x.status==='OK'?esc(x.distance)+' m away':esc(x.status.toLowerCase())}</span></li>`).join('');
+}
+
+function showResult(ok, head, text, dist, acc){
+  const r = $('res'); r.className = 'card res show ' + (ok ? 'ok' : 'no');
+  $('resH').textContent = head; $('resP').textContent = text;
+  const has = typeof dist === 'number';
+  $('strip').hidden = !has;
+  if (has){
+    const pct = Math.max(4, 100 - Math.min(100, dist / (radius * 3) * 100));
+    $('stripI').style.width = pct + '%';
+    $('strip').classList.toggle('far', dist > radius);
+    $('dist').textContent = dist + ' m from shop (limit ' + radius + ' m)';
+    $('acc').textContent = 'GPS ±' + acc + ' m';
+  } else { $('dist').textContent = ''; $('acc').textContent = ''; }
+}
+
+async function punch(type){
+  $('err').textContent = '';
+  const pin = $('pin').value.trim();
+  if (!who) return $('err').textContent = 'Tap your name first.';
+  if (!pin) return $('err').textContent = 'Enter your PIN.';
+  $('bIn').disabled = $('bOut').disabled = true;
+  showResult(true, 'Finding your location…', 'Keep this screen open for a few seconds.');
+  try {
+    const p = await locate();
+    showResult(true, 'Saving…', '');
+    const r = await call({ action:'punch', type, name:who, pin, lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy });
+    if (r.today) renderToday(r.today);
+    if (r.ok) { showResult(true, (type==='IN'?'Checked in':'Checked out') + ' at ' + r.time, 'Have a good ' + (type==='IN'?'shift!':'evening!'), r.distance, r.accuracy); $('pin').value = ''; }
+    else showResult(false, 'Not recorded', r.error || 'Try again.', r.distance, r.accuracy);
+  } catch (e) { showResult(false, 'Not recorded', e.message); }
+  finally { $('bIn').disabled = $('bOut').disabled = false; }
+}
+$('bIn').addEventListener('click', () => punch('IN'));
+$('bOut').addEventListener('click', () => punch('OUT'));
+
+// ----- owner -----
+const now = new Date();
+$('month').value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-IN', {day:'numeric', month:'short', weekday:'short'});
+
+async function loadReport(){
+  $('oerr').textContent = '';
+  try {
+    const r = await call({ action:'report', pin:$('opin').value.trim(), month:$('month').value });
+    if (!r.ok) throw new Error(r.error);
+    $('rep').hidden = false;
+    $('shopInfo').textContent = `Attendance is logged only within ${r.radius} m of the shop pin (${r.shop.lat}, ${r.shop.lng}).`;
+    $('tot').innerHTML = r.totals.map(t => `<div>${esc(t.emp)}<b>${esc(t.days)} days</b>${esc(t.hours)} hrs${t.open?` · ${esc(t.open)} without check-out`:''}</div>`).join('');
+    $('days').innerHTML = r.days.map(d => `<tr><td>${esc(fmtDate(d.date))}</td><td>${esc(d.emp)}</td><td class="n">${esc(d.in||'—')}</td><td class="n">${esc(d.out||'missing')}</td><td class="n">${d.out?esc(d.hours):'—'}</td></tr>`).join('');
+    $('noDays').hidden = r.days.length > 0;
+    $('flag').innerHTML = r.flagged.length ? r.flagged.map(f => `<li><span><span class="t">${esc(fmtDate(f.date))} ${esc(f.time)}</span> · ${esc(f.emp)} · ${esc(f.action)}<br><span class="mute">${esc(f.note)}</span></span><span class="tag bad">${esc(f.status.toLowerCase())}</span></li>`).join('') : '<li class="mute">Nothing flagged this month.</li>';
+  } catch (e) { $('oerr').textContent = e.message; }
+}
+$('load').addEventListener('click', loadReport);
+
+// ----- routing + boot -----
+function route(){
+  const o = location.hash === '#owner';
+  $('owner').hidden = !o; $('staff').hidden = o;
+  $('swap').textContent = o ? 'Staff check-in' : 'Owner view';
+  $('swap').href = o ? '#' : '#owner';
+}
+addEventListener('hashchange', route); route();
+
+(async () => {
+  if (!configured) { $('who').innerHTML = '<span class="mute">Setup needed: paste your Web App URL into this file.</span>'; return; }
+  try {
+    const r = await (await fetch(API)).json();
+    $('shop').textContent = r.shop; radius = r.radius || 100;
+    renderWho(r.employees || []);
+  } catch (e) { $('who').innerHTML = '<span class="mute">Could not reach the server. Check internet and refresh.</span>'; }
+})();
+}
+</script>
+</body>
+</html>
